@@ -31,6 +31,14 @@ test('morte : 5xx, pas de reponse, erreur reseau', () => {
   assert.equal(estEnVie(undefined), false)
 })
 
+test('morte : 402, site coupe par l\'hebergeur (compte Vercel en pause, 28-11)', () => {
+  assert.equal(estEnVie({ statut: 402, ms: 1 }), false)
+  const { notifs } = rejouer([{ statut: 402, ms: 137 }, { statut: 402, ms: 140 }])
+  assert.equal(notifs.length, 1)
+  assert.equal(notifs[0].type, 'tombee')
+  assert.match(notifs[0].message, /coupé par l'hébergeur \(code 402\)/)
+})
+
 test('une lenteur n\'alerte JAMAIS (regle T-091)', () => {
   const { notifs } = rejouer(Array(30).fill(lent))
   assert.equal(notifs.length, 0)

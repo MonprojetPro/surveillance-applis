@@ -1,16 +1,17 @@
 // Surveillant de disponibilite des applis MonprojetPro (T-092, etage 1).
-// Tourne toutes les 5 min dans GitHub Actions, hors de nos serveurs : si le Hub
+// Tourne toutes les 15 min dans GitHub Actions, hors de nos serveurs : si le Hub
 // tombe, ce surveillant, lui, continue de tourner et de prevenir.
 //
 // Regle (la meme que le health-check du Hub depuis T-091) : une lenteur n'est
 // JAMAIS une panne. Seuls comptent : pas de reponse, abandon au delai, ou une
 // erreur serveur (5xx). Une redirection (3xx) ou un « acces refuse » (4xx)
-// prouvent que l'appli est vivante.
+// prouvent que l'appli est vivante. EXCEPTION : 402 = l'hebergeur a coupe le site
+// (compte Vercel en pause le 28-11 : les 4 applis coupees, notees « OK »).
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-/** Nombre de verifications ratees D'AFFILEE avant d'alerter (~10 min). */
+/** Nombre de verifications ratees D'AFFILEE avant d'alerter (15 a 30 min). */
 export const SEUIL_ECHECS = 2
 /** Delai au-dela duquel une appli qui ne repond pas est consideree muette. */
 export const DELAI_MS = 15_000
@@ -20,7 +21,7 @@ export const BATTEMENT_MS = 30 * 24 * 60 * 60 * 1000
 /** Verdict d'une verification : l'appli est-elle en vie ? */
 export function estEnVie(resultat) {
   if (!resultat || resultat.erreur) return false
-  return resultat.statut > 0 && resultat.statut < 500
+  return resultat.statut > 0 && resultat.statut < 500 && resultat.statut !== 402
 }
 
 function duree(depuisIso, maintenantMs) {
@@ -62,7 +63,9 @@ export function decider(applis, resultats, etatPrecedent = {}, maintenantMs = Da
     let enPanne = avant.enPanne
     if (!enPanne && echecs >= SEUIL_ECHECS) {
       enPanne = true
-      const cause = resultat?.erreur ? resultat.erreur : `erreur serveur ${resultat?.statut}`
+      const cause = resultat?.erreur
+        ? resultat.erreur
+        : resultat?.statut === 402 ? "site coupé par l'hébergeur (code 402)" : `erreur serveur ${resultat?.statut}`
       notifications.push({
         appliId: appli.id,
         type: 'tombee',

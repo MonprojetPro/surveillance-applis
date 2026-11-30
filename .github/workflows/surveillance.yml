@@ -3,7 +3,7 @@ name: Surveillance des applis
 on:
   schedule:
     # Decale de 2 min : GitHub sature aux minutes rondes et y saute des passages.
-    - cron: '2-59/5 * * * *'
+    - cron: '2-59/15 * * * *'
   workflow_dispatch:
     inputs:
       test_notification:
