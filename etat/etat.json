@@ -19,6 +19,11 @@
       "echecs": 0,
       "enPanne": false,
       "premierEchec": null
+    },
+    "qvct": {
+      "echecs": 0,
+      "enPanne": false,
+      "premierEchec": null
     }
   },
   "battement": "2026-11-16T13:16:52.839Z"
